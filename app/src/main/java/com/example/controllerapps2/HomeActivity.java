@@ -55,7 +55,7 @@ public class HomeActivity extends AppCompatActivity {
     private EditText IPAddressText, portText;
     private Button buttonConnect;
     private ZContext context;
-    private ZMQ.Socket socketReq;
+    private ZMQ.Socket socket;
 
     @SuppressLint("MissingInflatedId")
     @Override
@@ -75,20 +75,18 @@ public class HomeActivity extends AppCompatActivity {
         i.putExtra("PORT", port );
         startActivity(i);
 
-
-
     }
 }
 
 
 //        try {
 //            context = new ZContext();
-//            socketReq = context.createSocket(SocketType.REQ);
-//            socketReq.connect("tcp://" + ipAddress + ":" + port);
+//            socket = context.createSocket(SocketType.REQ);
+//            socket.connect("tcp://" + ipAddress + ":" + port);
 //
 //            Log.d("myLog", ipAddress + port);
-//            socketReq.send("Connecting".getBytes(ZMQ.CHARSET), 0);
-//            byte[] replyBytes = socketReq.recv(0);
+//            socket.send("Connecting".getBytes(ZMQ.CHARSET), 0);
+//            byte[] replyBytes = socket.recv(0);
 //            String replyMessage = new String(replyBytes, ZMQ.CHARSET);
 //
 //            Toast.makeText(this, replyMessage, Toast.LENGTH_SHORT).show();

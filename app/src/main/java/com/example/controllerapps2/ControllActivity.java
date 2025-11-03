@@ -57,7 +57,7 @@ public class ControllActivity extends AppCompatActivity {
     private Button setAngleButton, setPIDButton;
     private ImageButton cwButton, ccwButton;
     private ZContext context;
-    private ZMQ.Socket socketReq, socketPush;
+    private ZMQ.Socket socket, socketPush;
 
     private volatile boolean isPressed = false;
 
@@ -81,19 +81,18 @@ public class ControllActivity extends AppCompatActivity {
 
         try {
             context = new ZContext();
-            socketReq = context.createSocket(SocketType.REQ);
-            socketReq.connect("tcp://" + ipAddress + ":" + port);
+            socket = context.createSocket(SocketType.PUSH);
+            socket.connect("tcp://" + ipAddress + ":" + port);
 
             Log.d("myLog", ipAddress + port);
-            socketReq.send("Connecting".getBytes(ZMQ.CHARSET), 0);
-            byte[] replyBytes = socketReq.recv(0);
-            String replyMessage = new String(replyBytes, ZMQ.CHARSET);
+            socket.send("Connecting".getBytes(ZMQ.CHARSET), 0);
 
-            Toast.makeText(this, replyMessage, Toast.LENGTH_SHORT).show();
-            Log.d("myLog", replyMessage);
+            Toast.makeText(this, "Connected", Toast.LENGTH_SHORT).show();
+            Log.d("myLog", "Connected");
 
         } catch (Exception e) {
-            Log.e("mylog", "Error during ZMQ operation", e);
+            Log.d("myLog", "Error");
+            startActivity(i);
         }
 
         cwButton.setOnTouchListener((View v, MotionEvent event) -> {
@@ -133,19 +132,12 @@ public class ControllActivity extends AppCompatActivity {
     }
     public void setAngle(View v) {
         setAngle = "Angle: " + setAngleEditText.getText().toString();
-//        angleInt = Integer.parseInt(setAngle);
-//        if (angleInt < 0 || angleInt > 360) {
-//            Toast.makeText(this, "Angle harus 0-360", Toast.LENGTH_LONG).show();
-//            return;
-//        }
 
             try {
-                socketReq.send(setAngle.getBytes(ZMQ.CHARSET), 0);
-                byte[] replyBytes = socketReq.recv(0);
-                String replyMessage = new String(replyBytes, ZMQ.CHARSET);
-                presentAngle = replyMessage;
+                socket.send(setAngle.getBytes(ZMQ.CHARSET), 0);
+                presentAngle = setAngle;
 
-                Log.d("myLog", "Set Angle: " + replyMessage);
+                Log.d("myLog", "Set Angle: " + presentAngle);
 
             } catch (Exception e) {
                 Log.e("myLog", "Error during ZMQ send", e);
@@ -157,11 +149,9 @@ public class ControllActivity extends AppCompatActivity {
         setPid = "PID: " + setPidEditText.getText().toString();
 
         try {
-            socketReq.send(setPid.getBytes(ZMQ.CHARSET), 0);
-            byte[] replyBytes = socketReq.recv(0);
-            String replyMessage = new String(replyBytes, ZMQ.CHARSET);
+            socket.send(setPid.getBytes(ZMQ.CHARSET), 0);
 
-            Log.d("myLog", "Set PID: " + replyMessage);
+            Log.d("myLog", "Set PID: " + setPid);
 
         } catch (Exception e) {
             Log.e("myLog", "Error during ZMQ send", e);
@@ -174,12 +164,10 @@ public class ControllActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 while (isPressed) {
-                    if (socketReq != null) {
-                        socketReq.send(message.getBytes(ZMQ.CHARSET), 0);
-                        byte[] replyBytes = socketReq.recv(0);
-                        String replyMessage = new String(replyBytes, ZMQ.CHARSET);
+                    if (socket != null) {
+                        socket.send(message.getBytes(ZMQ.CHARSET), 0);
 
-                        Log.d("myLog", "Reply: " + replyMessage);
+                        Log.d("myLog", "Reply: Pressed");
                     }
                     Thread.sleep(100);
                 }
@@ -189,15 +177,18 @@ public class ControllActivity extends AppCompatActivity {
         }).start();
     }
     public void disconnect(View v){
-        socketReq.send("Disconnecting".getBytes(ZMQ.CHARSET), 0);
-        byte[] replyBytes = socketReq.recv(0);
-        String replyMessage = new String(replyBytes, ZMQ.CHARSET);
-        socketReq.disconnect("tcp://" + ipAddress + ":" + port);
+        try{
+            socket.send("Disconnecting".getBytes(ZMQ.CHARSET), 0);
+            socket.disconnect("tcp://" + ipAddress + ":" + port);
 
-        Log.d("myLog", "Reply: " + replyMessage);
-        Toast.makeText(this, "Disconnected", Toast.LENGTH_SHORT).show();
+            Log.d("myLog", "Reply: Disconnected");
+            Toast.makeText(this, "Disconnected", Toast.LENGTH_SHORT).show();
 
-        Intent i = new Intent(this, HomeActivity.class);
-        startActivity(i);
+            Intent i = new Intent(this, HomeActivity.class);
+            startActivity(i);
+        } catch (Exception e){
+            Log.d("myLog", "Error disconnecting");
+        }
+
     }
 }
